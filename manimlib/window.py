@@ -190,9 +190,11 @@ class Window(PygletWindow):
         super().on_mouse_scroll(x, y, x_offset, y_offset)
         if not self.scene:
             return
+        rev_x_offset = -x_offset
+        rev_y_offset = -y_offset
         point = self.pixel_coords_to_space_coords(x, y)
-        offset = self.pixel_coords_to_space_coords(x_offset, y_offset, relative=True)
-        self.scene.on_mouse_scroll(point, offset, x_offset, y_offset)
+        offset = self.pixel_coords_to_space_coords(rev_x_offset, rev_y_offset, relative=True)
+        self.scene.on_mouse_scroll(point, offset, rev_x_offset, rev_y_offset)
 
     @note_undrawn_event
     def on_key_press(self, symbol: int, modifiers: int) -> None:
