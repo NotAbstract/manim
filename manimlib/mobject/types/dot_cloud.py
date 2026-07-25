@@ -56,6 +56,8 @@ class DotCloud(PMobject):
         if points is not None:
             self.set_points(points)
 
+        self.get_bounding_box() # 修复 points不在原点时候的 bug
+
     def init_uniforms(self) -> None:
         super().init_uniforms()
         self.uniforms["glow_factor"] = self.glow_factor
@@ -122,6 +124,7 @@ class DotCloud(PMobject):
         return self
 
     def set_glow_factor(self, glow_factor: float) -> Self:
+        # 修改透明度衰减曲线 glow_factor为0则完全实心
         self.uniforms["glow_factor"] = glow_factor
         return self
 
