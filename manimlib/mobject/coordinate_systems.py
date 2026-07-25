@@ -544,6 +544,8 @@ class ThreeDAxes(Axes):
         z_axis_config: dict = dict(),
         z_normal: Vect3 = DOWN,
         depth: float | None = None,
+        remove_origin_ticks: bool = False,
+        center_at_origin: bool = False,
         **kwargs
     ):
         Axes.__init__(self, x_range, y_range, **kwargs)
@@ -567,20 +569,110 @@ class ThreeDAxes(Axes):
         self.z_axis.shift(self.x_axis.n2p(0))
         self.axes.add(self.z_axis)
         self.add(self.z_axis)
+        if remove_origin_ticks:
+            self.remove_origin_ticks()
+        if center_at_origin:
+            self.center_axes_at_origin()
+
+    def center_axes_at_origin(self):
+        self.shift(-self.c2p(0, 0, 0))
+        return self
+
+    def get_x_unit_size(self) -> float:
+        return self.get_x_axis().get_unit_size()
+
+    def remove_origin_ticks(self):
+        """Remove the ticks at the origin from all three axes."""
+        for axis in [self.x_axis, self.y_axis, self.z_axis]:
+            self._remove_origin_tick_from_axis(axis)
+        return self
+
+    def _remove_origin_tick_from_axis(self, axis: NumberLine, eps: float = 1e-6) -> None:
+        if not hasattr(axis, "ticks"):
+            return
+        ticks = axis.ticks
+        if len(ticks) == 0:
+            return
+        origin = axis.n2p(0)
+        dists = [np.linalg.norm(t.get_center() - origin) for t in ticks]
+        i = int(np.argmin(dists))
+        if dists[i] < eps:
+            ticks.remove(ticks[i])
+
+    def add_coordinate_labels(
+        self,
+        x_values=None,
+        y_values=None,
+        excluding=(0,),
+        *,
+        z_values=None,
+        font_size=20,
+        z_direction=LEFT,
+        **kwargs
+    ):
+        super().add_coordinate_labels(
+            x_values=x_values,
+            y_values=y_values,
+            excluding=excluding,
+            font_size=font_size,
+            **kwargs
+        )
+
+        z_labels = self.z_axis.add_numbers(
+            z_values,
+            excluding=excluding,
+            direction=z_direction,
+            font_size=font_size,
+            **kwargs
+        )
+        for label in z_labels:
+            label.rotate(PI / 2, RIGHT)
+
+        self.coordinate_labels.add(z_labels)
+        return self.coordinate_labels
 
     def get_all_ranges(self) -> list[Sequence[float]]:
         return [self.x_range, self.y_range, self.z_range]
 
-    def add_axis_labels(self, x_tex="x", y_tex="y", z_tex="z", font_size=24, buff=0.2):
+    def add_axis_labels(
+        self,
+        x_tex="x",
+        y_tex="y",
+        z_tex="z",
+        font_size=24,
+        buff=0.2,
+        *,
+        labels=None,
+    ):
+        if labels is None:
+            labels = self.get_axis_labels(
+                x_tex=x_tex,
+                y_tex=y_tex,
+                z_tex=z_tex,
+                font_size=font_size,
+                buff=buff,
+            )
+        for label, axis in zip(labels, self.axes):
+            axis.add(label)
+        return labels
+
+    def get_axis_labels(
+        self,
+        x_tex="x",
+        y_tex="y",
+        z_tex="z",
+        font_size=24,
+        buff=0.2,
+    ):
         x_label, y_label, z_label = labels = VGroup(*(
             Tex(tex, font_size=font_size)
             for tex in [x_tex, y_tex, z_tex]
         ))
         z_label.rotate(PI / 2, RIGHT)
-        for label, axis in zip(labels, self):
-            label.next_to(axis, normalize(np.round(axis.get_vector()), 2), buff=buff)
-            axis.add(label)
+        for label, axis in zip(labels, self.axes):
+            label.next_to(axis, normalize(np.round(axis.get_vector(), 2)), buff=buff)
         self.axis_labels = labels
+        return self.axis_labels
 
     def get_graph(
         self,

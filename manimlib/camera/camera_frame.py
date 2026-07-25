@@ -17,6 +17,7 @@ from manimlib.utils.simple_functions import clip
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from typing import Callable
     from manimlib.typing import Vect3
 
 
@@ -264,3 +265,20 @@ class CameraFrame(Mobject):
         inv_view = self.get_inv_view_matrix()
         point4d = [*point, 0 if relative else 1]
         return np.dot(point4d, inv_view.T)[:3]
+
+    def get_pretend_fix_in_frame_func(
+        self,
+    ) -> Callable[[np.ndarray], np.ndarray]:
+        inv_view = self.get_inv_view_matrix()
+        rotation = inv_view[:3, :3]
+        translation = inv_view[:3, 3]
+        return lambda points: points @ rotation.T + translation
+
+    def pretend_fix_in_frame(self, mob: Mobject) -> Mobject:
+        """
+        Convert a fixed-in-frame mobject to equivalent world coordinates.
+        """
+        func = self.get_pretend_fix_in_frame_func()
+        mob.unfix_from_frame()
+        mob.apply_points_function(func, about_point=None, about_edge=None)
+        return mob
