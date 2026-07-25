@@ -638,8 +638,9 @@ class InteractiveScene(Scene):
         theta, phi, gamma = (angles / DEG).astype(int)
         call += f"{theta}, {phi}, {gamma}"
         if any(center != 0):
-            call += f", {tuple(np.round(center, 2))}"
-        if height != FRAME_HEIGHT:
+            rounded = tuple(round(float(v), 2) for v in center)
+            call += f", {rounded}"
+        if not np.isclose(height, FRAME_HEIGHT):
             call += ", {:.2f}".format(height)
         call += ")"
         pyperclip.copy(call)
