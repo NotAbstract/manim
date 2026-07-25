@@ -40,6 +40,7 @@ class Matrix(VMobject):
         or mobjects
         """
         super().__init__()
+        self.raw_matrix = matrix
 
         self.mob_matrix = self.create_mobject_matrix(
             matrix, v_buff, h_buff, element_alignment_corner,
@@ -70,6 +71,15 @@ class Matrix(VMobject):
             ellipses_col,
         )
 
+    @property
+    def shape(self) -> tuple[int, int]:
+        """
+        (n_rows, n_cols)
+        """
+        rows = len(self.mob_matrix)
+        cols = len(self.mob_matrix[0]) if rows > 0 else 0
+        return rows, cols
+
     def copy(self, deep: bool = False):
         result = super().copy(deep)
         self_family = self.get_family()
@@ -79,6 +89,24 @@ class Matrix(VMobject):
                 copy_family[self_family.index(mob)]
                 for mob in getattr(self, attr)
             ])
+        result.mob_matrix = [
+            [copy_family[self_family.index(mob)] for mob in row]
+            for row in self.mob_matrix
+        ]
+        raw_matrix = [
+            [
+                copy_family[self_family.index(value)]
+                if isinstance(value, VMobject) and value in self_family
+                else value
+                for value in row
+            ]
+            for row in self.raw_matrix
+        ]
+        result.raw_matrix = (
+            np.array(raw_matrix, dtype=self.raw_matrix.dtype)
+            if isinstance(self.raw_matrix, np.ndarray)
+            else raw_matrix
+        )
         return result
 
     def create_mobject_matrix(
@@ -204,6 +232,9 @@ class Matrix(VMobject):
 
     def get_entries(self) -> VGroup:
         return VGroup(*self.elements)
+
+    def get_entry(self, row: int, col: int) -> VMobject:
+        return self.mob_matrix[row][col]
 
     def get_brackets(self) -> VGroup:
         return VGroup(*self.brackets)

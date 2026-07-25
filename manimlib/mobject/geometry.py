@@ -1105,6 +1105,14 @@ class Arrow(Line):
             **kwargs
         )
 
+    def align_end(self, axis: int) -> Self:
+        """Align one coordinate of the end point with the start point."""
+        start = self.get_start()
+        end = np.array(self.get_end(), dtype=float)
+        end[axis] = start[axis]
+        self.put_start_and_end_on(start, end)
+        return self
+
     def get_key_dimensions(self, length):
         width = self.thickness * self.tickness_multiplier
         w_ratio = fdiv(self.max_width_to_length_ratio, fdiv(width, length))
