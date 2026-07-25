@@ -36,6 +36,8 @@ def initialize_manim_config() -> Dict:
         load_yaml(global_defaults_file),
         load_yaml("custom_config.yml"),  # From current working directory
         load_yaml(args.config_file) if args.config_file else dict(),
+        {"directories": {"base": str(Path(args.file).absolute().parent)}}
+        if args.basefromfile and args.file else dict(),
     ))
 
     log.setLevel(args.log_level or config["log_level"])
@@ -59,6 +61,11 @@ def parse_cli():
             "file",
             nargs="?",
             help="Path to file holding the python code for the scene",
+        )
+        parser.add_argument(
+            "--basefromfile",
+            action="store_true",
+            help="Use the directory of the input file as the base path",
         )
         parser.add_argument(
             "scene_names",
