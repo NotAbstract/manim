@@ -101,6 +101,23 @@ class NumberLine(Line):
         if include_numbers:
             self.add_numbers(excluding=self.numbers_to_exclude)
 
+    def add_tip(self, **kwargs):
+        prev_length = self.get_length()
+        prev_zero_point = self.n2p(0).copy()  # 记录下“0”刻度当前的绝对空间坐标
+
+        # 2. 调用父类的 add_tip (这会改变线段长度)
+        super().add_tip(**kwargs)
+
+        # 3. 恢复总长度
+        self.set_length(prev_length)
+
+        # 4. 对齐修正：
+        # 缩放后，现在的 0 刻度位置可能变了，计算偏移量并平移回去
+        new_zero_point = self.n2p(0)
+        self.shift(prev_zero_point - new_zero_point)
+
+        return self
+
     def get_tick_range(self) -> np.ndarray:
         if self.include_tip:
             x_max = self.x_max
