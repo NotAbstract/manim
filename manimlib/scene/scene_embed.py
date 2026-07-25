@@ -188,9 +188,10 @@ class InteractiveSceneEmbed:
         self,
         skip: bool = False,
         record: bool = False,
-        progress_bar: bool = True
+        progress_bar: bool = True,
+        fps: float | None = None,
     ):
-        with self.scene.temp_config_change(skip, record, progress_bar):
+        with self.scene.temp_config_change(skip, record, progress_bar, fps):
             self.checkpoint_manager.checkpoint_paste(self.shell, self.scene)
 
 

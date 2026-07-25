@@ -702,7 +702,11 @@ class Scene(object):
             self.show_animation_progress = prev_progress
 
     @contextmanager
-    def temp_record(self):
+    def temp_record(self, fps: float | None = None):
+        previous_fps = self.camera.fps
+        if fps is not None:
+            self.camera.fps = fps
+            self.camera_config["fps"] = fps
         self.camera.use_window_fbo(False)
         self.file_writer.begin_insert()
         try:
@@ -710,13 +714,21 @@ class Scene(object):
         finally:
             self.file_writer.end_insert()
             self.camera.use_window_fbo(True)
+            self.camera.fps = previous_fps
+            self.camera_config["fps"] = previous_fps
 
-    def temp_config_change(self, skip=False, record=False, progress_bar=False):
+    def temp_config_change(
+        self,
+        skip=False,
+        record=False,
+        progress_bar=False,
+        fps: float | None = None,
+    ):
         stack = ExitStack()
         if skip:
             stack.enter_context(self.temp_skip())
         if record:
-            stack.enter_context(self.temp_record())
+            stack.enter_context(self.temp_record(fps=fps))
         if progress_bar:
             stack.enter_context(self.temp_progress_bar())
         return stack
