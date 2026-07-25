@@ -46,11 +46,13 @@ class FocusOn(Transform):
         color: ManimColor = GREY,
         run_time: float = 2,
         remover: bool = True,
+        radius: float = FRAME_X_RADIUS + FRAME_Y_RADIUS,
         **kwargs
     ):
         self.focus_point = focus_point
         self.opacity = opacity
         self.color = color
+        self.radius = radius
         # Initialize with blank mobject, while create_target
         # and create_starting_mobject handle the meat
         super().__init__(VMobject(), run_time=run_time, remover=remover, **kwargs)
@@ -63,7 +65,7 @@ class FocusOn(Transform):
 
     def create_starting_mobject(self) -> Dot:
         return Dot(
-            radius=FRAME_X_RADIUS + FRAME_Y_RADIUS,
+            radius=self.radius,
             stroke_width=0,
             fill_color=self.color,
             fill_opacity=0,
