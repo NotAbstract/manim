@@ -237,6 +237,22 @@ class NumberLine(Line):
         self.numbers = numbers
         return numbers
 
+    def get_number_label(self, value, tolerance=1e-8):
+        # 新增
+        if not hasattr(self, "numbers"):
+            raise ValueError("add_numbers must be called first")
+
+        for label in self.numbers:
+            if np.isclose(
+                label.get_value(),
+                value,
+                atol=tolerance,
+                rtol=0,
+            ):
+                return label
+
+        raise ValueError(f"No number label found for {value}")
+
 
 class UnitInterval(NumberLine):
     def __init__(

@@ -63,7 +63,7 @@ class Camera(object):
         self.uniforms = dict()
         self.init_frame(**frame_config)
         self.init_context()
-        self.init_fbo()
+        self.init_fbo() # self.fbo要么是self.window_fbo要么就是self.fbo_for_files
         self.init_light_source()
 
     def init_frame(self, **config) -> None:
@@ -150,6 +150,7 @@ class Camera(object):
         return Image.frombytes(
             'RGBA',
             self.get_pixel_shape(),
+            # self.draw_fbo.size, # zhixin修改
             self.get_raw_fbo_data(),
             'raw', 'RGBA', 0, -1
         )
@@ -223,9 +224,9 @@ class Camera(object):
 
     # Rendering
     def capture(self, *mobjects: Mobject) -> None:
-        self.clear()
+        self.clear() # 清除back buffer(用户在看的是front buffer)
         self.refresh_uniforms()
-        self.fbo.use()
+        self.fbo.use() # frame buffer object
         for mobject in mobjects:
             mobject.render(self.ctx, self.uniforms)
 

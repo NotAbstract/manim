@@ -487,6 +487,9 @@ class Axes(VGroup, CoordinateSystem):
         self.axes = VGroup(self.x_axis, self.y_axis)
         self.add(*self.axes)
         self.center()
+    def center(self):
+        self.shift(-self.c2p(0,0,0))
+        return self
 
     def create_axis(
         self,
@@ -530,6 +533,43 @@ class Axes(VGroup, CoordinateSystem):
             labels = axis.add_numbers(values, excluding=excluding, **kwargs)
             self.coordinate_labels.add(labels)
         return self.coordinate_labels
+
+    def add_axis_labels(
+        self,
+        x_tex="x",
+        y_tex="y",
+        font_size=24,
+        buff=0.2,
+        *,
+        labels=None,
+    ):
+        if labels is None:
+            labels = self.get_axis_labels(
+                x_tex=x_tex,
+                y_tex=y_tex,
+                font_size=font_size,
+                buff=buff,
+            )
+        for label, axis in zip(labels, self.axes):
+            axis.add(label)
+        return labels
+
+    def get_axis_labels(
+        self,
+        x_tex="x",
+        y_tex="y",
+        font_size=24,
+        buff=0.2,
+    ):
+        labels = VGroup(*(
+            Tex(tex, font_size=font_size)
+            for tex in (x_tex, y_tex)
+        ))
+        for label, axis in zip(labels, self.axes):
+            direction = normalize(np.round(axis.get_vector(), 2))
+            label.next_to(axis, direction, buff=buff)
+        self.axis_labels = labels
+        return self.axis_labels
 
 
 class ThreeDAxes(Axes):
@@ -730,28 +770,36 @@ class NumberPlane(Axes):
     default_y_axis_config: dict = dict(
         line_to_number_direction=DL,
     )
+    default_background_line_style: dict = dict(
+        stroke_color=BLUE_D,
+        stroke_width=2,
+        stroke_opacity=1,
+    )
+    default_faded_line_style: dict = dict(
+        stroke_width=1,
+        stroke_opacity=0.25,
+    )
 
     def __init__(
         self,
         x_range: RangeSpecifier = (-8.0, 8.0, 1.0),
         y_range: RangeSpecifier = (-4.0, 4.0, 1.0),
-        background_line_style: dict = dict(
-            stroke_color=BLUE_D,
-            stroke_width=2,
-            stroke_opacity=1,
-        ),
+        background_line_style: dict | None = None,
         # Defaults to a faded version of line_config
-        faded_line_style: dict = dict(
-            stroke_width=1,
-            stroke_opacity=0.25,
-        ),
+        faded_line_style: dict | None = None,
         faded_line_ratio: int = 4,
         make_smooth_after_applying_functions: bool = True,
         **kwargs
     ):
         super().__init__(x_range, y_range, **kwargs)
-        self.background_line_style = dict(background_line_style)
-        self.faded_line_style = dict(faded_line_style)
+        self.background_line_style = {
+            **self.default_background_line_style,
+            **(background_line_style or {}),
+        }
+        self.faded_line_style = {
+            **self.default_faded_line_style,
+            **(faded_line_style or {}),
+        }
         self.faded_line_ratio = faded_line_ratio
         self.make_smooth_after_applying_functions = make_smooth_after_applying_functions
         self.init_background_lines()
@@ -785,7 +833,12 @@ class NumberPlane(Axes):
     ) -> tuple[VGroup, VGroup]:
         freq = axis2.x_step
         ratio = self.faded_line_ratio
-        line = Line(axis1.get_start(), axis1.get_end())
+        # A NumberLine tip may extend beyond the numerical coordinate range.
+        # Grid lines should cover x_min to x_max, not the visual tip point.
+        line = Line(
+            axis1.n2p(axis1.x_min),
+            axis1.n2p(axis1.x_max),
+        )
         dense_freq = (1 + ratio)
         step = (1 / dense_freq) * freq
 

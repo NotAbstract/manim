@@ -446,8 +446,11 @@ class ThreeDModel(Group):
 
         if isinstance(mesh, trimesh.Scene):
             self.add(*(
-                TexturedGeometry(geom, texture or default_texture)
-                for geom, texture in zip(mesh.geometry.values(), texture_files.values())
+                TexturedGeometry(
+                    geometry,
+                    texture_files.get(material_name) or default_texture,
+                )
+                for material_name, geometry in mesh.geometry.items()
             ))
         elif isinstance(mesh, trimesh.Geometry):
             # TODO
@@ -477,7 +480,12 @@ class ThreeDModel(Group):
         # Iterate through materials
         for material_name, material in obj_scene.materials.items():
             if material.texture:
-                textures[material_name] = material.texture.path
+                texture_path = Path(material.texture.path)
+                if not texture_path.exists():
+                    local_texture = Path(obj_filepath).parent / texture_path.name
+                    if local_texture.exists():
+                        texture_path = local_texture
+                textures[material_name] = str(texture_path)
             else:
                 textures[material_name] = None
 
